@@ -1,0 +1,36 @@
+name: Deploy Kroggo Vectorizer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack static distribution
+        run: |
+          cat parts/site-* > site.tar.gz
+          sha256sum -c site.sha256
+          mkdir site
+          tar -xzf site.tar.gz -C site
+          test -f site/index.html
+          test -f site/wasm/inkvec/inkvec_wasm_bg.wasm
+          test -f site/wasm/core/vector_core_bg.wasm
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
